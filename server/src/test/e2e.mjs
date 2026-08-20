@@ -175,13 +175,39 @@ check(
   uploaded.every((item) => verified.stdout.includes(`${item.name}: OK`)),
 );
 
-// Background metadata should have landed by now.
+// Background metadata should have landed by now. Compare it with what ffprobe
+// says about the file on disk here, so the check works for any input.
 await new Promise((resolve) => setTimeout(resolve, 2500));
 const detail = await api(`/api/admin/assets/${uploaded[0].assetId}`, {}, cookie);
 const { asset } = await detail.json();
-check("ffprobe recorded technical metadata", asset.videoCodec !== null, `codec=${asset.videoCodec} ${asset.width}x${asset.height}`);
-check("HEVC preserved end to end", asset.videoCodec === "hevc", `got ${asset.videoCodec}`);
-check("poster thumbnail generated", asset.hasThumbnail === true);
+
+const localProbe = await run("ffprobe", [
+  "-v",
+  "error",
+  "-select_streams",
+  "v:0",
+  "-show_entries",
+  "stream=codec_name,width,height",
+  "-of",
+  "json",
+  files[0],
+]).catch(() => null);
+const localStream = localProbe ? JSON.parse(localProbe.stdout).streams?.[0] : undefined;
+
+if (localStream) {
+  check(
+    `${uploaded[0].name}: server metadata matches the source file`,
+    asset.videoCodec === localStream.codec_name &&
+      asset.width === localStream.width &&
+      asset.height === localStream.height,
+    `server=${asset.videoCodec} ${asset.width}x${asset.height}, source=${localStream.codec_name} ${localStream.width}x${localStream.height}`,
+  );
+  check(`${uploaded[0].name}: codec preserved (no transcode)`, asset.videoCodec === localStream.codec_name);
+  check(`${uploaded[0].name}: poster thumbnail generated`, asset.hasThumbnail === true);
+} else {
+  // Not decodable media: metadata is expected to fail without affecting the file.
+  check("undecodable input still stored intact", asset.probeState === "failed" && asset.integrity === "verified");
+}
 check("original untouched by preview generation", asset.integrity === "verified");
 
 const reverify = await api(`/api/admin/assets/${uploaded[0].assetId}/verify`, { method: "POST" }, cookie);

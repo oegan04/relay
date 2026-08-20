@@ -112,6 +112,36 @@ describe("portal upload flow", () => {
     expect(complete.statusCode).toBe(201);
   });
 
+  it("does not let two devices resume into the same session", async () => {
+    const payload = {
+      filename: "IMG_0001.MOV",
+      size: 2048,
+      contentType: "video/quicktime",
+      capturedAt: 1700000000000,
+    };
+
+    const first = await harness.app.inject({
+      method: "POST",
+      url: `/api/portal/${token}/uploads`,
+      payload: { ...payload, clientId: "phone-a" },
+    });
+    const second = await harness.app.inject({
+      method: "POST",
+      url: `/api/portal/${token}/uploads`,
+      payload: { ...payload, clientId: "phone-b" },
+    });
+    const again = await harness.app.inject({
+      method: "POST",
+      url: `/api/portal/${token}/uploads`,
+      payload: { ...payload, clientId: "phone-a" },
+    });
+
+    const idOf = (response: typeof first) => (response.json() as { upload: { id: string } }).upload.id;
+    expect(idOf(first)).not.toBe(idOf(second));
+    // The same device asking again gets its own session back to resume.
+    expect(idOf(again)).toBe(idOf(first));
+  });
+
   it("rejects a chunk whose checksum does not match its bytes", async () => {
     const bytes = fakeMedia(2048, 5);
     const begin = await harness.app.inject({

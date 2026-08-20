@@ -18,6 +18,7 @@ const beginSchema = z.object({
   uploaderName: z.string().max(120).default(""),
   uploaderNote: z.string().max(2000).default(""),
   sourceHint: z.enum(["photo-library", "files-app", "unknown"]).default("unknown"),
+  clientId: z.string().max(64).default(""),
 });
 
 const completeSchema = z.object({
@@ -77,6 +78,7 @@ export function registerPortalRoutes(app: FastifyInstance, relay: Relay): void {
       uploaderName: input.uploaderName,
       uploaderNote: input.uploaderNote,
       sourceHint: input.sourceHint as SourceHint,
+      clientId: input.clientId,
     });
 
     if (result.status === "complete") {

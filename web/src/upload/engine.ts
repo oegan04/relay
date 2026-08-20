@@ -35,6 +35,23 @@ interface StoredSession {
 
 const CHUNK_ATTEMPTS = 6;
 const PARALLEL_CHUNKS = 4;
+const CLIENT_ID_KEY = "relay.clientId";
+
+/**
+ * Stable per-browser id. It scopes resume to this device, so two people sending
+ * identically named clips of the same length never land in the same session.
+ */
+function clientId(): string {
+  try {
+    const existing = localStorage.getItem(CLIENT_ID_KEY);
+    if (existing) return existing;
+    const generated = crypto.randomUUID();
+    localStorage.setItem(CLIENT_ID_KEY, generated);
+    return generated;
+  } catch {
+    return "";
+  }
+}
 
 function fingerprint(file: File): string {
   return `${file.name}|${file.size}|${file.lastModified}`;
@@ -276,6 +293,7 @@ export class UploadEngine {
         uploaderName: this.uploader.name,
         uploaderNote: this.uploader.note,
         sourceHint: item.sourceHint,
+        clientId: clientId(),
       }),
     });
     const body = (await response.json()) as Record<string, unknown>;

@@ -88,6 +88,8 @@ export interface BeginUploadInput {
   uploaderName: string;
   uploaderNote: string;
   sourceHint: SourceHint;
+  /** Opaque per-browser identifier, so resume never crosses devices. */
+  clientId: string;
 }
 
 export type BeginUploadResult =
@@ -113,10 +115,22 @@ export function sanitizeFilename(input: string): string {
   return trimmed.slice(0, 255) || "unnamed";
 }
 
-function fingerprintOf(input: { filename: string; size: number; capturedAt: number | null; contentType: string }): string {
+/**
+ * Identity of an in-progress upload, used to hand a returning phone the chunks
+ * we already hold. The client id is part of it so two guests sending
+ * same-named clips of the same length can never resume into each other's
+ * staging file.
+ */
+function fingerprintOf(input: {
+  filename: string;
+  size: number;
+  capturedAt: number | null;
+  contentType: string;
+  clientId: string;
+}): string {
   return crypto
     .createHash("sha256")
-    .update([input.filename, input.size, input.capturedAt ?? 0, input.contentType].join("\u0000"))
+    .update([input.clientId, input.filename, input.size, input.capturedAt ?? 0, input.contentType].join("\u0000"))
     .digest("hex");
 }
 
@@ -259,7 +273,13 @@ export class Relay {
       }
     }
 
-    const fingerprint = fingerprintOf({ filename, size: input.size, capturedAt: input.capturedAt, contentType });
+    const fingerprint = fingerprintOf({
+      filename,
+      size: input.size,
+      capturedAt: input.capturedAt,
+      contentType,
+      clientId: input.clientId,
+    });
     const resumable = this.db
       .prepare<[string, string], UploadRow>(
         "SELECT * FROM uploads WHERE collection_id = ? AND fingerprint = ? AND status = 'active' ORDER BY created_at DESC LIMIT 1",
