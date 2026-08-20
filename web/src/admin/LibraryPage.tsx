@@ -142,15 +142,18 @@ export function LibraryPage(): React.ReactElement {
               ? `${selected.size} selected · ${formatBytes(selectedBytes)}`
               : `Whole view · ${totals.total} files · ${formatBytes(totals.totalBytes)}`}
           </strong>
-          <a className="row" href={zipUrl(downloadQuery)}>
-            <button type="button" className="primary">
-              Download originals (.zip)
-            </button>
+          <a className="btn primary" href={zipUrl(downloadQuery)} download>
+            Download originals (.zip)
           </a>
-          <a href={manifestUrl(downloadQuery)}>
-            <button type="button">Checksum manifest</button>
+          <a className="btn" href={manifestUrl(downloadQuery)} download>
+            Checksum manifest
           </a>
-          <span className="faint">Stored uncompressed — originals come out byte for byte.</span>
+          <span className="faint">
+            Stored uncompressed — originals come out byte for byte.
+            {selected.size === 0 && totals.total > 2000
+              ? " Only the first 2000 files are included; narrow the filters or select files to download the rest."
+              : ""}
+          </span>
         </div>
       ) : null}
 

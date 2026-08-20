@@ -69,10 +69,8 @@ export function AssetDrawer({
             {asset.recompressed && asset.recompressedNote ? <p className="notice warn">{asset.recompressedNote}</p> : null}
 
             <div className="row wrap">
-              <a href={originalUrl(asset.id)}>
-                <button type="button" className="primary">
-                  Download original ({formatBytes(asset.size)})
-                </button>
+              <a className="btn primary" href={originalUrl(asset.id)} download={asset.filename}>
+                Download original ({formatBytes(asset.size)})
               </a>
               <button
                 type="button"

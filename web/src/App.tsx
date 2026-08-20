@@ -35,10 +35,8 @@ function LandingPage(): React.ReactElement {
       </section>
 
       <div>
-        <a href="/admin" onClick={link}>
-          <button type="button" className="primary">
-            Open the admin portal
-          </button>
+        <a className="btn primary" href="/admin" onClick={link}>
+          Open the admin portal
         </a>
       </div>
     </main>

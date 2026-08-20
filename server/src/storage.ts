@@ -124,22 +124,6 @@ export class Storage {
     }
   }
 
-  async readStagingRange(uploadId: string, offset: number, length: number): Promise<Buffer> {
-    const handle = await fsp.open(this.stagingPath(uploadId), "r");
-    try {
-      const buffer = Buffer.allocUnsafe(length);
-      let read = 0;
-      while (read < length) {
-        const result = await handle.read(buffer, read, length - read, offset + read);
-        if (result.bytesRead === 0) break;
-        read += result.bytesRead;
-      }
-      return read === length ? buffer : buffer.subarray(0, read);
-    } finally {
-      await handle.close();
-    }
-  }
-
   /** Digest the staged bytes exactly as they landed on disk. */
   async digestStaging(uploadId: string): Promise<FileDigest> {
     return digestFile(this.stagingPath(uploadId));

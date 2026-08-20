@@ -77,7 +77,8 @@ code,
 
 /* ---------------------------------------------------------------- primitives */
 
-button {
+button,
+a.btn {
   font: inherit;
   cursor: pointer;
   border: 1px solid var(--border-strong);
@@ -88,9 +89,16 @@ button {
   transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
 }
 
-button:hover:not(:disabled) {
+a.btn {
+  display: inline-block;
+  text-decoration: none;
+}
+
+button:hover:not(:disabled),
+a.btn:hover {
   background: #1e2431;
   border-color: #3c465b;
+  text-decoration: none;
 }
 
 button:disabled {
@@ -98,14 +106,16 @@ button:disabled {
   cursor: not-allowed;
 }
 
-button.primary {
+button.primary,
+a.btn.primary {
   background: var(--accent-strong);
   border-color: var(--accent);
   color: #fff;
   font-weight: 560;
 }
 
-button.primary:hover:not(:disabled) {
+button.primary:hover:not(:disabled),
+a.btn.primary:hover {
   background: #4b7ffb;
 }
 

@@ -114,14 +114,15 @@ export class UploadEngine {
   getSnapshot = (): UploadItem[] => this.items;
 
   private emit(): void {
-    this.items = [...this.items];
     for (const listener of this.listeners) listener();
   }
 
   private patch(id: string, patch: Partial<UploadItem>): void {
     const index = this.items.findIndex((item) => item.id === id);
     if (index === -1) return;
-    this.items[index] = { ...this.items[index]!, ...patch };
+    const next = [...this.items];
+    next[index] = { ...next[index]!, ...patch };
+    this.items = next;
     this.emit();
   }
 
@@ -132,10 +133,12 @@ export class UploadEngine {
 
   add(files: File[], sourceHint: SourceHint): void {
     const existing = new Set(this.items.map((item) => fingerprint(item.file)));
+    const added: UploadItem[] = [];
     for (const file of files) {
       if (existing.has(fingerprint(file))) continue;
+      existing.add(fingerprint(file));
       this.counter += 1;
-      this.items.push({
+      added.push({
         id: `item-${this.counter}`,
         file,
         name: file.name,
@@ -154,6 +157,8 @@ export class UploadEngine {
         bytesPerSecond: 0,
       });
     }
+    if (added.length === 0) return;
+    this.items = [...this.items, ...added];
     this.emit();
     void this.run();
   }
@@ -338,7 +343,12 @@ export class UploadEngine {
     return hasher.digest("hex");
   }
 
-  private async putChunk(uploadId: string, index: number, slice: Uint8Array, signal: AbortSignal): Promise<void> {
+  private async putChunk(
+    uploadId: string,
+    index: number,
+    slice: Uint8Array<ArrayBuffer>,
+    signal: AbortSignal,
+  ): Promise<void> {
     const digest = await sha256(slice);
     let lastError: unknown = null;
 
@@ -354,9 +364,7 @@ export class UploadEngine {
           {
             method: "PUT",
             headers: { "content-type": "application/octet-stream", "x-chunk-sha256": digest },
-            // A fresh copy per attempt: the body of a retried request must not
-            // be a stream that has already been consumed.
-            body: slice.slice().buffer as ArrayBuffer,
+            body: slice,
             signal,
           },
         );

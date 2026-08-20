@@ -2,7 +2,7 @@ import { Readable } from "node:stream";
 import fs from "node:fs";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { RelayError, type AssetRow, type Relay } from "./service.js";
+import { MAX_LIST_LIMIT, RelayError, type AssetRow, type Relay } from "./service.js";
 import { assetDto, collectionDto } from "./dto.js";
 import { checkAdminPassword, createSession, destroySession, sessionIsValid, SESSION_COOKIE, SESSION_TTL_MS } from "./auth.js";
 import { crc32 } from "./checksums.js";
@@ -55,7 +55,7 @@ export function registerAdminRoutes(app: FastifyInstance, relay: Relay): void {
       flagged: parsed.flagged ?? false,
       trash: parsed.trash ?? false,
       search: parsed.search ?? null,
-      limit: 500,
+      limit: MAX_LIST_LIMIT,
     });
     if (assets.length === 0) throw new RelayError(404, "not_found", "No matching assets");
     return assets;
@@ -163,7 +163,7 @@ export function registerAdminRoutes(app: FastifyInstance, relay: Relay): void {
         flagged: z.coerce.boolean().optional(),
         trash: z.coerce.boolean().optional(),
         search: z.string().max(200).optional(),
-        limit: z.coerce.number().int().min(1).max(500).optional(),
+        limit: z.coerce.number().int().min(1).max(MAX_LIST_LIMIT).optional(),
         offset: z.coerce.number().int().min(0).optional(),
       })
       .parse(request.query);

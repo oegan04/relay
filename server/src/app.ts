@@ -11,12 +11,14 @@ import { registerPortalRoutes } from "./routes-portal.js";
 import { registerAdminRoutes } from "./routes-admin.js";
 
 /**
- * A single large upload is thousands of chunk requests. Logging each one buries
- * everything else, so only the chunk endpoint is silenced.
+ * Portal requests are not logged per-request: a single large upload is thousands
+ * of chunk requests, and the URL carries the share-link token, which is a
+ * credential that has no business sitting in a log file. Uploads are recorded in
+ * the events table instead.
  */
 class UploadQuietLogController extends LogController {
   override isLogDisabled(request: FastifyRequest): boolean {
-    return /\/chunks\/\d+$/.test(request.url);
+    return request.url.startsWith("/api/portal/");
   }
 }
 

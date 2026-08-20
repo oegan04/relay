@@ -122,6 +122,9 @@ function fingerprintOf(input: { filename: string; size: number; capturedAt: numb
 
 const STALE_UPLOAD_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** Ceiling on one listing, and therefore on one bulk download selection. */
+export const MAX_LIST_LIMIT = 2000;
+
 export class Relay {
   readonly storage: Storage;
 
@@ -263,10 +266,15 @@ export class Relay {
       )
       .get(collection.id, fingerprint);
 
-    if (resumable && (await this.storage.stagingSize(resumable.id)) === resumable.size) {
-      return { status: "ready", upload: resumable, receivedChunks: this.receivedChunks(resumable.id) };
+    if (resumable) {
+      if ((await this.storage.stagingSize(resumable.id)) === resumable.size) {
+        return { status: "ready", upload: resumable, receivedChunks: this.receivedChunks(resumable.id) };
+      }
+      // Staging was cleared underneath the session, so it cannot be resumed.
+      await this.abortUpload(resumable);
     }
 
+    const assessment = assessAtUpload({ kind, contentType, filename, sourceHint: input.sourceHint });
     const chunkSize = this.config.chunkSize;
     const upload: UploadRow = {
       id: newId(),
@@ -281,10 +289,8 @@ export class Relay {
       captured_at: input.capturedAt,
       uploader_name: input.uploaderName,
       uploader_note: input.uploaderNote,
-      ...(() => {
-        const assessment = assessAtUpload({ kind, contentType, filename, sourceHint: input.sourceHint });
-        return { recompressed: assessment.recompressed ? 1 : 0, recompressed_note: assessment.note };
-      })(),
+      recompressed: assessment.recompressed ? 1 : 0,
+      recompressed_note: assessment.note,
       status: "active",
       asset_id: null,
       created_at: Date.now(),
@@ -580,7 +586,7 @@ export class Relay {
         `SELECT COUNT(*) AS total, COALESCE(SUM(size), 0) AS totalBytes FROM assets ${clause}`,
       )
       .get(...params)!;
-    const limit = Math.min(Math.max(options.limit ?? 100, 1), 500);
+    const limit = Math.min(Math.max(options.limit ?? 100, 1), MAX_LIST_LIMIT);
     const offset = Math.max(options.offset ?? 0, 0);
     const assets = this.db
       .prepare<unknown[], AssetRow>(`SELECT * FROM assets ${clause} ORDER BY uploaded_at DESC, id DESC LIMIT ? OFFSET ?`)
