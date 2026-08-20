@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { adminApi } from "../lib/api.js";
 import type { EventRow, Stats } from "../lib/types.js";
 import { formatBytes, formatDate } from "../lib/format.js";
+import { useRevalidateOnFocus } from "../lib/useRevalidate.js";
 
 const LABELS: Record<string, string> = {
   "upload.complete": "Original received",
@@ -21,10 +22,13 @@ export function ActivityPage(): React.ReactElement {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     void adminApi.events(200).then((result) => setEvents(result.events));
     void adminApi.stats().then(setStats);
   }, []);
+
+  useEffect(load, [load]);
+  useRevalidateOnFocus(load);
 
   return (
     <main className="shell stack">

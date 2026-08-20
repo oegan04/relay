@@ -85,12 +85,29 @@ export async function buildApp(config: Config, options: { logger?: boolean } = {
   // Serve the built client when it is present, with SPA fallback for the
   // uploader and admin routes.
   if (fs.existsSync(config.webDir)) {
-    await app.register(fastifyStatic, { root: config.webDir, index: ["index.html"], wildcard: false });
+    await app.register(fastifyStatic, {
+      root: config.webDir,
+      index: ["index.html"],
+      wildcard: false,
+      setHeaders: (response, filePath) => {
+        // The document must always be revalidated: it names the hashed bundles,
+        // and a cached copy pointing at a previous deployment's filenames renders
+        // as a blank page. The bundles themselves are content-hashed, so they can
+        // be cached forever.
+        if (filePath.endsWith(".html")) response.header("cache-control", "no-cache");
+        else if (/[\\/]assets[\\/]/.test(filePath)) {
+          response.header("cache-control", "public, max-age=31536000, immutable");
+        }
+      },
+    });
     app.setNotFoundHandler(async (request, reply) => {
       if (request.url.startsWith("/api/")) {
         return reply.code(404).send({ error: "not_found", message: "No such endpoint" });
       }
-      return reply.type("text/html").send(fs.createReadStream(path.join(config.webDir, "index.html")));
+      return reply
+        .type("text/html")
+        .header("cache-control", "no-cache")
+        .send(fs.createReadStream(path.join(config.webDir, "index.html")));
     });
   } else {
     app.setNotFoundHandler(async (_request, reply) =>

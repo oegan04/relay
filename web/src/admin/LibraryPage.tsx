@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { adminApi, manifestUrl, thumbnailUrl, zipUrl } from "../lib/api.js";
 import type { AssetDto, CollectionDto } from "../lib/types.js";
 import { formatBytes, formatDuration } from "../lib/format.js";
+import { useRevalidateOnFocus } from "../lib/useRevalidate.js";
 import { AssetDrawer } from "./AssetDrawer.js";
 
 type View = "all" | "flagged" | "starred" | "trash";
@@ -49,6 +50,7 @@ export function LibraryPage(): React.ReactElement {
   }, [query]);
 
   useEffect(load, [load]);
+  useRevalidateOnFocus(load);
 
   const selectedAssets = assets.filter((asset) => selected.has(asset.id));
   const selectedBytes = selectedAssets.reduce((sum, asset) => sum + asset.size, 0);

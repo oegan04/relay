@@ -249,6 +249,17 @@ describe("portal upload flow", () => {
     expect(harness.relay.getAsset(original.assetId)!.recompressed).toBe(0);
   });
 
+  it("refuses an empty file rather than storing a verified nothing", async () => {
+    const response = await harness.app.inject({
+      method: "POST",
+      url: `/api/portal/${token}/uploads`,
+      payload: { filename: "IMG_0500.MOV", size: 0, contentType: "video/quicktime" },
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({ error: "empty_file" });
+    expect(harness.relay.listAssets({}).total).toBe(0);
+  });
+
   it("rejects uploads through an unknown or closed link", async () => {
     const unknown = await harness.app.inject({ method: "GET", url: "/api/portal/nope" });
     expect(unknown.statusCode).toBe(404);

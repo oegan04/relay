@@ -155,24 +155,18 @@ export class UploadEngine {
       if (existing.has(fingerprint(file))) continue;
       existing.add(fingerprint(file));
       this.counter += 1;
-      added.push({
-        id: `item-${this.counter}`,
-        file,
-        name: file.name,
-        size: file.size,
-        status: "queued",
-        sentBytes: 0,
-        readBytes: 0,
-        sourceHint,
-        sha256: null,
-        assetId: null,
-        deduplicated: false,
-        warning: null,
-        error: null,
-        startedAt: null,
-        finishedAt: null,
-        bytesPerSecond: 0,
-      });
+      // An empty file usually means the picker handed over a placeholder that
+      // has not finished downloading, so say so instead of sending nothing.
+      if (file.size === 0) {
+        added.push({
+          ...blankItem(`item-${this.counter}`, file, sourceHint),
+          status: "error",
+          error:
+            "This file is empty. It may still be downloading from iCloud or Google Photos — open it on this device first, then add it again.",
+        });
+        continue;
+      }
+      added.push(blankItem(`item-${this.counter}`, file, sourceHint));
     }
     if (added.length === 0) return;
     this.items = [...this.items, ...added];
@@ -183,6 +177,8 @@ export class UploadEngine {
   retry(id: string): void {
     const item = this.items.find((entry) => entry.id === id);
     if (!item || (item.status !== "error" && item.status !== "canceled")) return;
+    // Retrying an empty file cannot help; it has to be picked again.
+    if (item.file.size === 0) return;
     this.patch(id, { status: "queued", error: null, sentBytes: 0, readBytes: 0, startedAt: null });
     void this.run();
   }
@@ -433,6 +429,27 @@ export class UploadEngine {
   }
 }
 
+function blankItem(id: string, file: File, sourceHint: SourceHint): UploadItem {
+  return {
+    id,
+    file,
+    name: file.name,
+    size: file.size,
+    status: "queued",
+    sentBytes: 0,
+    readBytes: 0,
+    sourceHint,
+    sha256: null,
+    assetId: null,
+    deduplicated: false,
+    warning: null,
+    error: null,
+    startedAt: null,
+    finishedAt: null,
+    bytesPerSecond: 0,
+  };
+}
+
 function chunkLength(index: number, session: UploadSession, size: number): number {
   const start = index * session.chunkSize;
   return Math.max(0, Math.min(session.chunkSize, size - start));
@@ -444,6 +461,9 @@ function describeError(error: unknown): string {
       return "The file changed while it was being sent, so it was not accepted. Try again.";
     }
     if (error.code === "too_large") return "This file is larger than the portal allows.";
+    if (error.code === "empty_file") {
+      return "This file is empty. It may still be downloading from iCloud or Google Photos — open it on this device first, then add it again.";
+    }
     if (error.code === "collection_closed") return "This upload link has been closed.";
     return error.message;
   }

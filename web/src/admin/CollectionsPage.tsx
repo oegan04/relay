@@ -3,6 +3,7 @@ import { adminApi, ApiError } from "../lib/api.js";
 import type { CollectionDto, Stats } from "../lib/types.js";
 import { formatBytes, formatDate } from "../lib/format.js";
 import { navigate } from "../lib/router.js";
+import { useRevalidateOnFocus } from "../lib/useRevalidate.js";
 
 export function CollectionsPage(): React.ReactElement {
   const [collections, setCollections] = useState<CollectionDto[]>([]);
@@ -18,6 +19,7 @@ export function CollectionsPage(): React.ReactElement {
   }, []);
 
   useEffect(load, [load]);
+  useRevalidateOnFocus(load);
 
   async function create(event: React.FormEvent): Promise<void> {
     event.preventDefault();

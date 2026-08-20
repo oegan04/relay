@@ -230,6 +230,13 @@ export class Relay {
     if (!Number.isSafeInteger(input.size) || input.size < 0) {
       throw new RelayError(400, "bad_size", "size must be a non-negative integer");
     }
+    // A camera original is never empty. Accepting one would hand the portal a
+    // file that passes every checksum and contains nothing, which is worse than
+    // a visible failure: it usually means the picker handed over a placeholder
+    // that had not finished downloading from cloud storage.
+    if (input.size === 0) {
+      throw new RelayError(400, "empty_file", "This file is empty, so there is nothing to store");
+    }
     if (input.size > this.config.maxFileSize) {
       throw new RelayError(413, "too_large", `File exceeds the ${this.config.maxFileSize} byte limit`, {
         maxFileSize: this.config.maxFileSize,
