@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import fs from "node:fs";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { MAX_LIST_LIMIT, RelayError, type AssetRow, type Relay } from "./service.js";
 import { assetDto, collectionDto } from "./dto.js";
