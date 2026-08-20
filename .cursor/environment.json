@@ -1,0 +1,10 @@
+{
+  "install": "npm install",
+  "start": "npm run build",
+  "terminals": [
+    {
+      "name": "relay server",
+      "command": "RELAY_DATA_DIR=/tmp/relay-data npm start"
+    }
+  ]
+}
